@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sushi Mandarin Flashcards</title>
+<style>
+:root {
+  --rice:#fff8ea; --nori:#13392f; --salmon:#ff8a65; --tuna:#e84a5f; --wasabi:#9ccc65; --soy:#4e342e;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; font-family: Arial, "Noto Sans TC", sans-serif; color:var(--nori);
+  min-height:100vh;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255,255,255,.9) 0 34px, transparent 35px),
+    radial-gradient(circle at 85% 15%, rgba(255,138,101,.45) 0 44px, transparent 45px),
+    radial-gradient(circle at 18% 88%, rgba(156,204,101,.5) 0 38px, transparent 39px),
+    linear-gradient(135deg, #fff8ea, #ffe0c2);
+}
+.sushi-bg { position:fixed; inset:0; pointer-events:none; opacity:.2; z-index:0; }
+.sushi { position:absolute; width:110px; height:54px; background:#fff; border:8px solid var(--nori); border-radius:50%; transform:rotate(var(--r)); }
+.sushi:after { content:""; position:absolute; inset:12px 25px; background:var(--salmon); border-radius:50%; box-shadow:18px 0 0 #ffd54f; }
+.wrap { position:relative; z-index:1; width:min(980px, 94vw); margin:auto; padding:20px 0 40px; }
+header { text-align:center; padding:18px; }
+h1 { margin:0; font-size:clamp(28px,5vw,52px); }
+.subtitle { margin-top:8px; font-weight:700; color:var(--soy); }
+.card {
+  background:rgba(255,255,255,.86); border:4px solid var(--nori); border-radius:28px;
+  box-shadow:0 14px 0 rgba(20,56,45,.18); padding:24px; margin:14px auto;
+}
+.btn {
+  border:0; border-radius:18px; padding:14px 20px; font-weight:900; cursor:pointer; font-size:18px;
+  background:var(--tuna); color:white; box-shadow:0 6px 0 #9b2436;
+}
+.btn:active { transform:translateY(4px); box-shadow:0 2px 0 #9b2436; }
+.btn.secondary { background:var(--wasabi); color:var(--nori); box-shadow:0 6px 0 #5f8b39; }
+.center { text-align:center; }
+.hidden { display:none; }
+.progress { display:flex; justify-content:space-between; align-items:center; gap:10px; font-weight:900; }
+.bar { flex:1; height:16px; border:2px solid var(--nori); border-radius:50px; background:white; overflow:hidden; }
+.fill { height:100%; width:0%; background:linear-gradient(90deg,var(--wasabi),var(--salmon)); }
+.flashcard {
+  margin:24px auto; width:min(520px, 100%); min-height:210px; border-radius:30px;
+  background:linear-gradient(#fff,#fff7e8); border:8px solid var(--nori);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative;
+}
+.flashcard:before { content:"🍣"; position:absolute; top:-28px; left:24px; font-size:44px; }
+.hanzi { font-size:66px; font-weight:900; line-height:1.05; text-align:center; }
+.pinyin { font-size:27px; color:var(--soy); margin-top:12px; font-weight:800; text-align:center; }
+.options { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; }
+.option { background:white; border:4px solid var(--nori); border-radius:20px; padding:16px; font-size:18px; font-weight:900; cursor:pointer; }
+.option.correct { background:#d8f5c6; border-color:#3c8d2f; }
+.option.wrong { background:#ffd0d4; border-color:#c62828; }
+.feedback { min-height:34px; margin:14px 0; font-weight:900; color:var(--soy); }
+.wordbank, .answer {
+  display:flex; flex-wrap:wrap; gap:10px; min-height:86px; padding:14px; border:3px dashed var(--nori); border-radius:20px; background:rgba(255,255,255,.65);
+}
+.tile {
+  touch-action:none; user-select:none; cursor:grab; background:white; border:4px solid var(--nori); border-radius:18px;
+  padding:10px 16px; min-width:80px; text-align:center; font-weight:900; box-shadow:0 5px 0 rgba(20,56,45,.18);
+}
+.tile .zh { font-size:24px; }
+.tile .py { font-size:14px; color:var(--soy); margin-top:3px; }
+.ghost { opacity:.45; }
+.result { font-size:28px; font-weight:900; }
+@media (max-width:650px) { .options{grid-template-columns:1fr;} .hanzi{font-size:50px;} .pinyin{font-size:22px;} }
+</style>
+</head>
+<body>
+<div class="sushi-bg">
+  <div class="sushi" style="left:6%;top:15%;--r:-18deg"></div>
+  <div class="sushi" style="right:8%;top:12%;--r:25deg"></div>
+  <div class="sushi" style="left:12%;bottom:14%;--r:15deg"></div>
+  <div class="sushi" style="right:14%;bottom:18%;--r:-28deg"></div>
+</div>
+<div class="wrap">
+<header>
+  <h1>🍣 Sushi Mandarin Game</h1>
+  <div class="subtitle">Stage 1: PDF + teacher vocabulary · Stage 2: “什麼” sentence builder</div>
+</header>
+
+<section id="start" class="card center">
+  <h2>Welcome!</h2>
+  <p>Choose the English meaning. Then build simple Chinese questions with <b>什麼</b>.</p>
+  <button class="btn" onclick="startGame()">Start Game</button>
+</section>
+
+<section id="stage1" class="card hidden">
+  <div class="progress"><span id="qnum">1</span><div class="bar"><div id="fill1" class="fill"></div></div><span id="score1">0</span></div>
+  <div class="flashcard"><div id="hanzi" class="hanzi"></div><div id="pinyin" class="pinyin"></div></div>
+  <div id="options" class="options"></div>
+  <div id="feedback1" class="feedback center"></div>
+  <div class="center"><button id="next1" class="btn secondary hidden" onclick="nextVocab()">Next 🍙</button></div>
+</section>
+
+<section id="stage2" class="card hidden">
+  <div class="progress"><span id="snum">1</span><div class="bar"><div id="fill2" class="fill"></div></div><span id="score2">0</span></div>
+  <h2>Build the Chinese sentence</h2>
+  <p id="sentencePrompt" class="subtitle"></p>
+  <div class="answer" id="answer"></div>
+  <h3>Sushi Word Bank</h3>
+  <div class="wordbank" id="wordbank"></div>
+  <div class="feedback center" id="feedback2"></div>
+  <div class="center">
+    <button class="btn secondary" onclick="clearAnswer()">Clear</button>
+    <button class="btn" onclick="checkSentence()">Check</button>
+    <button id="next2" class="btn secondary hidden" onclick="nextSentence()">Next 🍣</button>
+  </div>
+</section>
+
+<section id="end" class="card center hidden">
+  <div class="result" id="finalMsg"></div>
+  <p id="finalScore"></p>
+  <button class="btn" onclick="restart()">Play Again</button>
+</section>
+</div>
+
+<script>
+const VOCAB = [{"hanzi": "女", "pinyin": "nǚ", "english": "girl / female"}, {"hanzi": "男", "pinyin": "nán", "english": "boy / male"}, {"hanzi": "朋友", "pinyin": "péngyǒu", "english": "friend"}, {"hanzi": "沒有", "pinyin": "méiyǒu", "english": "don’t have / haven’t"}, {"hanzi": "狗", "pinyin": "gǒu", "english": "dog"}, {"hanzi": "名字", "pinyin": "míngzi", "english": "name"}, {"hanzi": "什麼", "pinyin": "shénme", "english": "what"}, {"hanzi": "叫", "pinyin": "jiào", "english": "to be called / to call"}, {"hanzi": "和", "pinyin": "hé / hàn", "english": "and"}, {"hanzi": "喜歡", "pinyin": "xǐhuān", "english": "to like"}, {"hanzi": "動物", "pinyin": "dòngwù", "english": "animal"}, {"hanzi": "魚", "pinyin": "yú", "english": "fish"}, {"hanzi": "食物", "pinyin": "shíwù", "english": "food"}, {"hanzi": "運動", "pinyin": "yùndòng", "english": "sport / exercise"}, {"hanzi": "自由搏擊", "pinyin": "zìyóu bójí", "english": "kickboxing"}, {"hanzi": "會", "pinyin": "huì", "english": "can / know how to"}, {"hanzi": "摸", "pinyin": "mō", "english": "to touch"}, {"hanzi": "你", "pinyin": "nǐ", "english": "you"}, {"hanzi": "我", "pinyin": "wǒ", "english": "I / me"}, {"hanzi": "他", "pinyin": "tā", "english": "he / him"}, {"hanzi": "她", "pinyin": "tā", "english": "she / her"}, {"hanzi": "這", "pinyin": "zhè", "english": "this"}, {"hanzi": "那", "pinyin": "nà", "english": "that"}, {"hanzi": "這個", "pinyin": "zhège", "english": "this one"}, {"hanzi": "那個", "pinyin": "nàge", "english": "that one"}, {"hanzi": "個", "pinyin": "ge", "english": "measure word"}, {"hanzi": "人", "pinyin": "rén", "english": "person"}, {"hanzi": "誰", "pinyin": "shéi", "english": "who"}, {"hanzi": "是", "pinyin": "shì", "english": "to be"}, {"hanzi": "不是", "pinyin": "bú shì", "english": "is not / am not"}, {"hanzi": "不", "pinyin": "bù", "english": "not"}, {"hanzi": "也", "pinyin": "yě", "english": "also / too"}, {"hanzi": "的", "pinyin": "de", "english": "possessive particle"}, {"hanzi": "呢", "pinyin": "ne", "english": "follow-up question particle"}, {"hanzi": "嗎", "pinyin": "ma", "english": "yes/no question particle"}, {"hanzi": "你好", "pinyin": "nǐ hǎo", "english": "hello"}, {"hanzi": "好", "pinyin": "hǎo", "english": "good"}, {"hanzi": "很", "pinyin": "hěn", "english": "very"}, {"hanzi": "高興", "pinyin": "gāoxìng", "english": "happy / glad"}, {"hanzi": "認識", "pinyin": "rènshi", "english": "to know / to meet"}, {"hanzi": "對不起", "pinyin": "duìbuqǐ", "english": "sorry"}, {"hanzi": "知道", "pinyin": "zhīdào", "english": "to know"}, {"hanzi": "哦", "pinyin": "ó", "english": "oh"}, {"hanzi": "太好了", "pinyin": "tài hǎo le", "english": "great"}, {"hanzi": "學生", "pinyin": "xuéshēng", "english": "student"}, {"hanzi": "老師", "pinyin": "lǎoshī", "english": "teacher"}, {"hanzi": "同學", "pinyin": "tóngxué", "english": "classmate"}, {"hanzi": "教練", "pinyin": "jiàoliàn", "english": "coach"}, {"hanzi": "工程師", "pinyin": "gōngchéngshī", "english": "engineer"}, {"hanzi": "外國人", "pinyin": "wàiguó rén", "english": "foreigner"}, {"hanzi": "媽媽", "pinyin": "māma", "english": "mom"}, {"hanzi": "吃飯", "pinyin": "chīfàn", "english": "to eat / have a meal"}, {"hanzi": "在", "pinyin": "zài", "english": "at / be doing"}, {"hanzi": "說", "pinyin": "shuō", "english": "to say"}, {"hanzi": "了", "pinyin": "le", "english": "completed-action particle"}, {"hanzi": "手機", "pinyin": "shǒujī", "english": "phone"}, {"hanzi": "書", "pinyin": "shū", "english": "book"}, {"hanzi": "本", "pinyin": "běn", "english": "measure word for books"}, {"hanzi": "晚餐", "pinyin": "wǎncān", "english": "dinner"}, {"hanzi": "肉", "pinyin": "ròu", "english": "meat"}, {"hanzi": "吃", "pinyin": "chī", "english": "to eat"}, {"hanzi": "貓", "pinyin": "māo", "english": "cat"}, {"hanzi": "鳥", "pinyin": "niǎo", "english": "bird"}, {"hanzi": "兔子", "pinyin": "tùzi", "english": "rabbit"}, {"hanzi": "猴子", "pinyin": "hóuzi", "english": "monkey"}, {"hanzi": "小明", "pinyin": "Xiǎomíng", "english": "Xiaoming"}, {"hanzi": "小美", "pinyin": "Xiǎoměi", "english": "Xiaomei"}, {"hanzi": "小黃", "pinyin": "Xiǎohuáng", "english": "Xiaohuang"}, {"hanzi": "王小明", "pinyin": "Wáng Xiǎomíng", "english": "Wang Xiaoming"}, {"hanzi": "林美美", "pinyin": "Lín Měiměi", "english": "Lin Meimei"}, {"hanzi": "李大中", "pinyin": "Lǐ Dàzhōng", "english": "Li Dazhong"}, {"hanzi": "黃琮聖", "pinyin": "Huáng Cóngshèng", "english": "Huang Congsheng"}, {"hanzi": "吳麗莎", "pinyin": "Wú Lìshā", "english": "Wu Lisha"}];
+const SENTENCES = [{"en": "What is this?", "words": [["這", "zhè"], ["是", "shì"], ["什麼", "shénme"]], "answer": "這 是 什麼"}, {"en": "What is that?", "words": [["那", "nà"], ["是", "shì"], ["什麼", "shénme"]], "answer": "那 是 什麼"}, {"en": "What is this one?", "words": [["這個", "zhège"], ["是", "shì"], ["什麼", "shénme"]], "answer": "這個 是 什麼"}, {"en": "What is that one?", "words": [["那個", "nàge"], ["是", "shì"], ["什麼", "shénme"]], "answer": "那個 是 什麼"}, {"en": "What is your name?", "words": [["你", "nǐ"], ["叫", "jiào"], ["什麼", "shénme"], ["名字", "míngzi"]], "answer": "你 叫 什麼 名字"}, {"en": "What is his name?", "words": [["他", "tā"], ["叫", "jiào"], ["什麼", "shénme"], ["名字", "míngzi"]], "answer": "他 叫 什麼 名字"}, {"en": "What is her name?", "words": [["她", "tā"], ["叫", "jiào"], ["什麼", "shénme"], ["名字", "míngzi"]], "answer": "她 叫 什麼 名字"}, {"en": "What did he say?", "words": [["他", "tā"], ["說", "shuō"], ["了", "le"], ["什麼", "shénme"]], "answer": "他 說 了 什麼"}, {"en": "What animal do you like?", "words": [["你", "nǐ"], ["喜歡", "xǐhuān"], ["什麼", "shénme"], ["動物", "dòngwù"]], "answer": "你 喜歡 什麼 動物"}, {"en": "What food do you like?", "words": [["你", "nǐ"], ["喜歡", "xǐhuān"], ["什麼", "shénme"], ["食物", "shíwù"]], "answer": "你 喜歡 什麼 食物"}, {"en": "What sport do you like?", "words": [["你", "nǐ"], ["喜歡", "xǐhuān"], ["什麼", "shénme"], ["運動", "yùndòng"]], "answer": "你 喜歡 什麼 運動"}, {"en": "What can you touch?", "words": [["你", "nǐ"], ["會", "huì"], ["摸", "mō"], ["什麼", "shénme"]], "answer": "你 會 摸 什麼"}];
+let vocabDeck=[], vocabIndex=0, vocabScore=0, vocabAnswered=false;
+let sentenceDeck=[], sentenceIndex=0, sentenceScore=0, sentenceAnswered=false;
+
+function shuffle(arr) { return arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]); }
+function show(id) { document.querySelectorAll("section").forEach(s=>s.classList.add("hidden")); document.getElementById(id).classList.remove("hidden"); }
+
+function startGame() {
+  vocabDeck = shuffle(VOCAB);
+  sentenceDeck = shuffle(SENTENCES);
+  vocabIndex=0; vocabScore=0; sentenceIndex=0; sentenceScore=0;
+  show("stage1"); loadVocab();
+}
+
+function loadVocab() {
+  vocabAnswered=false;
+  const item = vocabDeck[vocabIndex];
+  document.getElementById("qnum").textContent = `${vocabIndex+1} / ${vocabDeck.length}`;
+  document.getElementById("score1").textContent = `Score: ${Math.round(vocabScore / vocabDeck.length * 100)}`;
+  document.getElementById("fill1").style.width = `${vocabIndex / vocabDeck.length * 100}%`;
+  document.getElementById("hanzi").textContent = item.hanzi;
+  document.getElementById("pinyin").textContent = item.pinyin;
+  document.getElementById("feedback1").textContent = "";
+  document.getElementById("next1").classList.add("hidden");
+
+  const wrongs = shuffle(VOCAB.filter(v=>v.hanzi!==item.hanzi)).slice(0,3).map(v=>v.english);
+  const choices = shuffle([item.english, ...wrongs]);
+  const box = document.getElementById("options"); box.innerHTML="";
+  choices.forEach(ch => {
+    const b=document.createElement("button"); b.className="option"; b.textContent=ch;
+    b.onclick=()=>chooseVocab(b, ch, item.english);
+    box.appendChild(b);
+  });
+}
+
+function chooseVocab(btn, choice, answer) {
+  if(vocabAnswered) return; vocabAnswered=true;
+  document.querySelectorAll(".option").forEach(o=>{
+    if(o.textContent===answer) o.classList.add("correct");
+    if(o===btn && choice!==answer) o.classList.add("wrong");
+  });
+  if(choice===answer) {
+    vocabScore++;
+    document.getElementById("feedback1").textContent="Correct!";
+  } else {
+    document.getElementById("feedback1").textContent=`Correct answer: ${answer}`;
+  }
+  document.getElementById("score1").textContent = `Score: ${Math.round(vocabScore / vocabDeck.length * 100)}`;
+  document.getElementById("next1").classList.remove("hidden");
+}
+
+function nextVocab() {
+  vocabIndex++;
+  if(vocabIndex >= vocabDeck.length) { show("stage2"); loadSentence(); }
+  else loadVocab();
+}
+
+function loadSentence() {
+  sentenceAnswered=false;
+  const q = sentenceDeck[sentenceIndex];
+  document.getElementById("snum").textContent = `${sentenceIndex+1} / ${sentenceDeck.length}`;
+  document.getElementById("score2").textContent = `Sentence Score: ${sentenceScore}`;
+  document.getElementById("fill2").style.width = `${sentenceIndex / sentenceDeck.length * 100}%`;
+  document.getElementById("sentencePrompt").textContent = q.en;
+  document.getElementById("answer").innerHTML="";
+  document.getElementById("wordbank").innerHTML="";
+  document.getElementById("feedback2").textContent="";
+  document.getElementById("next2").classList.add("hidden");
+  shuffle(q.words).forEach(w=>addTile(w[0], w[1], "wordbank"));
+}
+
+function addTile(zh, py, parentId) {
+  const tile=document.createElement("div"); tile.className="tile"; tile.draggable=true; tile.dataset.zh=zh;
+  tile.innerHTML=`<div class="zh">${zh}</div><div class="py">${py}</div>`;
+  tile.onclick=()=> {
+    const target = tile.parentElement.id==="wordbank" ? "answer" : "wordbank";
+    document.getElementById(target).appendChild(tile);
+  };
+  tile.addEventListener("dragstart", e=>{ tile.classList.add("ghost"); e.dataTransfer.setData("text/plain", ""); window.dragTile=tile; });
+  tile.addEventListener("dragend", ()=>tile.classList.remove("ghost"));
+  document.getElementById(parentId).appendChild(tile);
+}
+
+["wordbank","answer"].forEach(id=>{
+  const zone=document.getElementById(id);
+  zone.addEventListener("dragover", e=>e.preventDefault());
+  zone.addEventListener("drop", e=>{ e.preventDefault(); if(window.dragTile) zone.appendChild(window.dragTile); });
+});
+
+function clearAnswer() {
+  document.querySelectorAll("#answer .tile").forEach(t=>document.getElementById("wordbank").appendChild(t));
+  document.getElementById("feedback2").textContent="";
+}
+
+function checkSentence() {
+  if(sentenceAnswered) return;
+  const current = Array.from(document.querySelectorAll("#answer .tile")).map(t=>t.dataset.zh).join(" ");
+  const q = sentenceDeck[sentenceIndex];
+  if(current === q.answer) {
+    sentenceScore++; sentenceAnswered=true;
+    document.getElementById("feedback2").textContent="Correct!";
+    document.getElementById("next2").classList.remove("hidden");
+  } else {
+    document.getElementById("feedback2").textContent="Try again.";
+  }
+  document.getElementById("score2").textContent = `Sentence Score: ${sentenceScore}`;
+}
+
+function nextSentence() {
+  sentenceIndex++;
+  if(sentenceIndex >= sentenceDeck.length) finish();
+  else loadSentence();
+}
+
+function finish() {
+  const vocabPct = Math.round(vocabScore / vocabDeck.length * 100);
+  const sentencePct = Math.round(sentenceScore / sentenceDeck.length * 100);
+  const total = Math.round((vocabPct + sentencePct) / 2);
+  show("end");
+  document.getElementById("finalScore").textContent = `Vocabulary: ${vocabPct} · Sentence Builder: ${sentencePct} · Total: ${total} / 100`;
+  document.getElementById("finalMsg").textContent = total >= 90 ? "Amazing! Great job!" : "Good job! Try again!";
+}
+
+function restart() { show("start"); }
+</script>
+</body>
+</html>
